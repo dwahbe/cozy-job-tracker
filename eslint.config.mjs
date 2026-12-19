@@ -7,6 +7,10 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
+      // New in the eslint-config-next 16.4 recommended set. Downgraded to
+      // match seattle-atlas: these effects deliberately sync local state
+      // from props.
+      'react-hooks/set-state-in-effect': 'warn',
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
