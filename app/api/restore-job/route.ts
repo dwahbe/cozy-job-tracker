@@ -4,26 +4,28 @@ import { fail, ok } from '@/lib/outcome';
 
 export const runtime = 'nodejs';
 
+/** Restore one job (`jobId`) or several at once (`jobIds`, used to undo clearing a column). */
 export async function POST(request: NextRequest) {
   try {
     const userId = await requireUserId();
     if (!userId) return unauthorized();
 
     const body = await request.json().catch(() => null);
-    const { jobId } = (body ?? {}) as { jobId?: unknown };
-    if (typeof jobId !== 'string' || !jobId) {
-      return NextResponse.json({ error: 'jobId is required' }, { status: 400 });
+    const { jobId, jobIds } = (body ?? {}) as { jobId?: unknown; jobIds?: unknown };
+    const ids: unknown[] = Array.isArray(jobIds) ? jobIds : [jobId];
+    if (ids.length === 0 || !ids.every((id) => typeof id === 'string' && id)) {
+      return NextResponse.json({ error: 'jobId or jobIds is required' }, { status: 400 });
     }
+    const requested = new Set(ids);
 
     const result = await withBoard(userId, (board) => {
       if (!board.trash || board.trash.length === 0) return fail(404, 'Trash is empty');
 
-      const trashIndex = board.trash.findIndex((j) => j.id === jobId);
-      if (trashIndex === -1) return fail(404, 'Job not found in trash');
+      const restored = board.trash.filter((j) => requested.has(j.id));
+      if (restored.length === 0) return fail(404, 'Job not found in trash');
 
-      const [trashedJob] = board.trash.splice(trashIndex, 1);
-      const { deletedAt: _, ...restoredJob } = trashedJob;
-      board.jobs.unshift(restoredJob);
+      board.trash = board.trash.filter((j) => !requested.has(j.id));
+      board.jobs.unshift(...restored.map(({ deletedAt: _, ...job }) => job));
       return ok();
     });
     if (!result.ok) return outcomeError(result);

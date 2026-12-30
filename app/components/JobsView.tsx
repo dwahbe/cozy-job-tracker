@@ -330,6 +330,7 @@ export function JobsView({ jobs, columns, columnOrder, initialSortPreference }: 
         ) : view === 'kanban' ? (
           <KanbanBoard
             jobs={filteredJobs}
+            isFiltered={isFiltered}
             columns={columns}
             highlightJobId={highlightJobId}
             onHighlightDone={clearHighlight}

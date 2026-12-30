@@ -2357,6 +2357,48 @@ a:focus-visible {
   font-size: 0.8rem;
 }
 
+.kanban-column-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Shown on hover or keyboard focus; opacity keeps it reachable by Tab and avoids a layout jump. */
+.kanban-column-clear {
+  font-weight: 600;
+  font-size: 0.7rem;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background-color 0.15s;
+}
+
+.kanban-column:hover .kanban-column-clear,
+.kanban-column-clear:focus-visible {
+  opacity: 0.8;
+}
+
+.kanban-column .kanban-column-clear:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.kanban-column-clear:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* No hover on touch screens, so it's always visible, with a bigger tap target. */
+@media (hover: none) {
+  .kanban-column-clear {
+    opacity: 0.8;
+    padding: 8px 10px;
+    margin: -7px 0;
+  }
+}
+
 .kanban-column-count {
   font-weight: 500;
   font-size: 0.7rem;
