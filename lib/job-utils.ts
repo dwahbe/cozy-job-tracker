@@ -2,6 +2,11 @@ import type { ParsedJob } from './markdown';
 
 export const STATUS_OPTIONS = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
+/** The board column a job shows in: its status, or Saved for anything unrecognised. */
+export function boardColumn(status: string): string {
+  return STATUS_OPTIONS.includes(status) ? status : 'Saved';
+}
+
 /**
  * The scheme of a link ("https", "mailto", …), or null for a bare one ("example.com/jobs/1").
  * A leading host:port ("careers.acme.com:8443/jobs/1") is a bare link, not a scheme: schemes

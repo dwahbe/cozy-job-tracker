@@ -4,19 +4,31 @@ import { useEffect, useState } from 'react';
 
 const TOAST_EVENT = 'cozy-toast';
 const TOAST_MS = 5000;
+// Longer when there's something to click, so there's time to reach it.
+const ACTION_TOAST_MS = 10000;
+
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 
 interface ToastDetail {
   id: number;
   message: string;
   kind: 'error' | 'info';
+  action?: ToastAction;
 }
 
 /** Show a short-lived message at the bottom of the viewport. Safe to call from any client code. */
-export function showToast(message: string, kind: ToastDetail['kind'] = 'error') {
+export function showToast(
+  message: string,
+  kind: ToastDetail['kind'] = 'error',
+  action?: ToastAction
+) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(
     new CustomEvent<ToastDetail>(TOAST_EVENT, {
-      detail: { id: Date.now() + Math.random(), message, kind },
+      detail: { id: Date.now() + Math.random(), message, kind, action },
     })
   );
 }
@@ -30,10 +42,13 @@ export function ToastHost() {
     const onToast = (event: Event) => {
       const detail = (event as CustomEvent<ToastDetail>).detail;
       setToasts((prev) => [...prev.slice(-2), detail]);
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        setToasts((prev) => prev.filter((t) => t.id !== detail.id));
-      }, TOAST_MS);
+      const timer = window.setTimeout(
+        () => {
+          timers.delete(timer);
+          setToasts((prev) => prev.filter((t) => t.id !== detail.id));
+        },
+        detail.action ? ACTION_TOAST_MS : TOAST_MS
+      );
       timers.add(timer);
     };
     window.addEventListener(TOAST_EVENT, onToast);
@@ -57,6 +72,18 @@ export function ToastHost() {
           }`}
         >
           <span className="min-w-0">{toast.message}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                setToasts((prev) => prev.filter((t) => t.id !== toast.id));
+                toast.action?.onClick();
+              }}
+              className="shrink-0 font-semibold text-accent underline-offset-2 hover:underline"
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
