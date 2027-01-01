@@ -12,8 +12,9 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Column } from '@/lib/markdown';
-import { dropdownColorClass } from '@/lib/dropdown-colors';
+import { dropdownColorClass, dropdownOptions } from '@/lib/dropdown-colors';
 import { DueDatePicker } from './DueDatePicker';
+import { OptionSelect } from './OptionSelect';
 import {
   DndContext,
   closestCenter,
@@ -93,7 +94,7 @@ export interface BoardTableProps<T> {
 // Internal sub-components
 // ---------------------------------------------------------------------------
 
-function AutoHeightTextarea({
+export function AutoHeightTextarea({
   value,
   onChange,
   onBlur,
@@ -103,7 +104,7 @@ function AutoHeightTextarea({
 }: {
   value: string;
   onChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
-  onBlur: () => void;
+  onBlur?: () => void;
   onKeyDown: (e: KeyboardEvent) => void;
   className?: string;
   autoFocus?: boolean;
@@ -147,7 +148,7 @@ function AutoHeightTextarea({
   );
 }
 
-function SortableHeader({
+export function SortableHeader({
   id,
   children,
   className,
@@ -624,19 +625,16 @@ export function BoardTable<T>({
     const colorCls = col.optionColorClass ? col.optionColorClass(value) : '';
 
     return (
-      <select
+      <OptionSelect
+        label={col.label}
         value={value}
-        onChange={(e) => doUpdateField(id, col.field, e.target.value)}
+        options={(col.options ?? []).map((option) => ({
+          ...option,
+          color: col.optionColorClass?.(option.value),
+        }))}
+        onChange={(next) => doUpdateField(id, col.field, next)}
         className={`board-select ${colorCls}`}
-        onClick={(e) => e.stopPropagation()}
-        aria-label={col.label}
-      >
-        {col.options?.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+      />
     );
   };
 
@@ -647,9 +645,10 @@ export function BoardTable<T>({
     return (
       <DueDatePicker
         value={value}
+        label={col.label}
         onChange={(v) => doUpdateField(id, col.field, v)}
         allowRolling={false}
-        buttonClassName={`hover:underline underline-offset-2 text-left whitespace-nowrap${value ? '' : ' text-muted-3'}`}
+        className={`table-date ${value ? '' : 'text-muted-3'}`}
       />
     );
   };
@@ -749,9 +748,10 @@ export function BoardTable<T>({
       return (
         <DueDatePicker
           value={value}
+          label={fieldName}
           onChange={(v) => doUpdateField(id, fieldName, v)}
           allowRolling={false}
-          buttonClassName={`hover:underline underline-offset-2 text-left whitespace-nowrap${value ? '' : ' text-muted-3'}`}
+          className={`table-date ${value ? '' : 'text-muted-3'}`}
         />
       );
     }
@@ -759,20 +759,13 @@ export function BoardTable<T>({
     if (customCol.type === 'dropdown' && customCol.options) {
       const colorCls = dropdownColorClass(customCol.optionColors?.[value]);
       return (
-        <select
+        <OptionSelect
+          label={fieldName}
           value={value}
-          onChange={(e) => doUpdateField(id, fieldName, e.target.value)}
+          options={dropdownOptions(customCol)}
+          onChange={(next) => doUpdateField(id, fieldName, next)}
           className={`board-select ${colorCls}`}
-          onClick={(e) => e.stopPropagation()}
-          aria-label={fieldName}
-        >
-          <option value="">—</option>
-          {customCol.options.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+        />
       );
     }
 

@@ -1,86 +1,75 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { ChevronDownIcon } from 'lucide-react';
 import { MobileMenu } from './MobileMenu';
-import { NavDropdownPanel } from './NavDropdownPanel';
+import { showToast } from './Toast';
 
 const CHROME_EXT_URL =
   'https://chromewebstore.google.com/detail/cozy-job-tracker/jnkjaboanaihkoiidmpjolldkgkbpllm';
 
-type DropdownId = 'about' | 'user';
+const MENU_BUTTON =
+  'group flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-foreground/5';
+
+// The menus are fetched when someone reaches for one, not with every page.
+const loadMenus = () => import('./HeaderMenus');
+// Only a head start: if it fails, the click tries again and says so.
+const preloadMenus = () => {
+  loadMenus().catch(() => {});
+};
+
+/** Stands in for a menu's button until the menu is first used. */
+function MenuButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={false}
+      onPointerEnter={preloadMenus}
+      onFocus={preloadMenus}
+      onClick={onClick}
+      className={MENU_BUTTON}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const isLoggedIn = !!session?.user;
 
-  const [activeDropdown, setActiveDropdown] = useState<DropdownId | null>(null);
-  const [panelPos, setPanelPos] = useState({ right: 0, width: 192 });
+  const [menus, setMenus] = useState<Awaited<ReturnType<typeof loadMenus>> | null>(null);
+  const [aboutUsed, setAboutUsed] = useState(false);
+  const [userUsed, setUserUsed] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const aboutRef = useRef<HTMLDivElement>(null);
-  const userRef = useRef<HTMLDivElement>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
-
-  const openDropdown = useCallback((which: DropdownId) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    const trigger = which === 'about' ? aboutRef.current : userRef.current;
-    const container = containerRef.current;
-    if (trigger && container) {
-      const triggerRect = trigger.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      setPanelPos({
-        right: containerRect.right - triggerRect.right,
-        width: which === 'about' ? 192 : 224,
-      });
+  // Not lazy(): a failed download (offline, or a new version is out) would take the page down.
+  const openMenu = async (markUsed: (used: boolean) => void) => {
+    try {
+      setMenus(await loadMenus());
+      markUsed(true);
+    } catch {
+      showToast("I couldn't open that menu — reload the page and try again.");
     }
-    setActiveDropdown(which);
-  }, []);
-
-  const closeDropdown = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setActiveDropdown(null);
-  }, []);
-
-  const scheduleClose = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      // The feedback modal is owned by a button inside the About panel: closing the panel while
-      // the modal is open (the pointer left the panel for the modal, or the window) would unmount it.
-      if (document.querySelector('[data-feedback-modal]')) return;
-      setActiveDropdown(null);
-    }, 150);
-  }, []);
-
-  const cancelClose = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (!activeDropdown) return;
-    function handleClick(e: MouseEvent) {
-      const target = e.target as Node | null;
-      // The feedback modal is portaled outside the header; clicks inside it aren't "outside".
-      if (target instanceof Element && target.closest('[data-feedback-modal]')) return;
-      if (containerRef.current && target && !containerRef.current.contains(target)) {
-        closeDropdown();
-      }
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !document.querySelector('[data-feedback-modal]')) closeDropdown();
-    }
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [activeDropdown, closeDropdown]);
+  };
 
   const displayName = session?.user?.name || session?.user?.email || 'Account';
+  const aboutLabel = (
+    <>
+      About
+      <ChevronDownIcon className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+    </>
+  );
+  const userLabel = (
+    <>
+      <span className="max-w-[120px] truncate sm:max-w-[180px]">{displayName}</span>
+      <ChevronDownIcon className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+    </>
+  );
   const isAppPage = /^\/(board|network|settings)(\/|$)/.test(pathname);
 
   return (
@@ -116,7 +105,7 @@ export function SiteHeader() {
           )}
         </div>
 
-        <div ref={containerRef} className="hidden sm:flex items-center gap-3 relative">
+        <div className="hidden sm:flex items-center gap-3">
           <a
             href={CHROME_EXT_URL}
             target="_blank"
@@ -177,85 +166,30 @@ export function SiteHeader() {
             Chrome extension
           </a>
 
-          <div
-            ref={aboutRef}
-            onMouseEnter={() => openDropdown('about')}
-            onMouseLeave={scheduleClose}
-          >
-            <button
-              type="button"
-              onClick={() => (activeDropdown === 'about' ? closeDropdown() : openDropdown('about'))}
-              className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md hover:bg-foreground/5 transition-colors cursor-pointer"
-              aria-expanded={activeDropdown === 'about'}
-            >
-              About
-              <svg
-                className={`w-3 h-3 transition-transform ${activeDropdown === 'about' ? 'rotate-180' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </button>
-          </div>
+          {menus && aboutUsed ? (
+            <menus.AboutMenu className={MENU_BUTTON}>{aboutLabel}</menus.AboutMenu>
+          ) : (
+            <MenuButton onClick={() => openMenu(setAboutUsed)}>{aboutLabel}</MenuButton>
+          )}
 
           {/* Fixed-width slot so the control doesn't pop in (and shift the header) once the session loads. */}
           <div className="flex min-w-[4.5rem] justify-end">
             {status === 'loading' ? (
               <span className="h-8 w-[4.5rem] rounded-md bg-foreground/5" aria-hidden="true" />
             ) : isLoggedIn ? (
-              <div
-                ref={userRef}
-                onMouseEnter={() => openDropdown('user')}
-                onMouseLeave={scheduleClose}
-              >
-                <button
-                  type="button"
-                  aria-expanded={activeDropdown === 'user'}
-                  onClick={() =>
-                    activeDropdown === 'user' ? closeDropdown() : openDropdown('user')
-                  }
-                  className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-md hover:bg-foreground/5 transition-colors cursor-pointer"
-                >
-                  <span className="max-w-[120px] sm:max-w-[180px] truncate">{displayName}</span>
-                  <svg
-                    className={`w-3.5 h-3.5 transition-transform ${activeDropdown === 'user' ? 'rotate-180' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
-              </div>
+              menus && userUsed ? (
+                <menus.UserMenu className={MENU_BUTTON} user={session.user}>
+                  {userLabel}
+                </menus.UserMenu>
+              ) : (
+                <MenuButton onClick={() => openMenu(setUserUsed)}>{userLabel}</MenuButton>
+              )
             ) : (
               <Link href="/login" className="btn btn-primary btn-sm">
                 Sign in
               </Link>
             )}
           </div>
-
-          {activeDropdown && (
-            <NavDropdownPanel
-              active={activeDropdown}
-              panelPos={panelPos}
-              session={session}
-              onClose={closeDropdown}
-              onMouseEnter={cancelClose}
-              onMouseLeave={scheduleClose}
-            />
-          )}
         </div>
 
         <MobileMenu />

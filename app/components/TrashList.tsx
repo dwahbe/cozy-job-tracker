@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { TrashedJob } from '@/lib/kv';
+import { jobName, shown } from '@/lib/job-board';
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -113,8 +114,10 @@ export function TrashList({ items }: TrashListProps) {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <h3 className="font-semibold truncate">{job.title}</h3>
-                  <span className="text-xs muted shrink-0">at {job.company}</span>
+                  <h3 className="font-semibold truncate">{shown(job.title) || jobName(job)}</h3>
+                  {shown(job.title) && shown(job.company) && (
+                    <span className="text-xs muted shrink-0">at {job.company}</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 text-xs muted">
                   <span>Deleted {timeAgo(job.deletedAt)}</span>

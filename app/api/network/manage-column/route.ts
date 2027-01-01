@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       }
       if (action === 'update' && (column || updates)) {
         const existing = network.columns.find((c) => c.name === columnName);
-        if (!existing) return fail(404, 'Column not found');
+        if (!existing) return fail(404, 'Field not found');
         const next: unknown =
           column ?? (updates && typeof updates === 'object' ? { ...existing, ...updates } : null);
         return updateCustomColumn(network, network.people, columnName, next as Column, 'network');
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Manage column error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to manage column' },
+      { error: error instanceof Error ? error.message : 'Failed to update field' },
       { status: 500 }
     );
   }

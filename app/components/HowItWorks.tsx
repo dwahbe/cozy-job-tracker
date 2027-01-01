@@ -382,7 +382,7 @@ export function HowItWorks() {
         <StepCard
           step={3}
           title="Added to your board!"
-          description="Customize with statuses, notes, due dates, and your own columns."
+          description="Customize with statuses, notes, due dates, and your own fields."
           index={2}
           align="full"
         >

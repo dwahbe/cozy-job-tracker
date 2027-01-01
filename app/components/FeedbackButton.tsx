@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useId } from 'react';
+import { useCallback, useState, useRef, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 interface FeedbackButtonProps {
@@ -13,29 +13,59 @@ const FOCUSABLE =
 
 export function FeedbackButton({ className, children }: FeedbackButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className={
+          className ||
+          'text-sm sm:text-base font-medium underline underline-offset-2 decoration-dashed hover:decoration-solid cursor-pointer'
+        }
+        aria-label="Send feedback"
+        aria-haspopup="dialog"
+      >
+        {children || (className ? 'Send feedback' : '💬 Send feedback')}
+      </button>
+      <FeedbackDialog isOpen={isOpen} onClose={close} />
+    </>
+  );
+}
+
+/** The feedback form on its own, for menus that open it without a FeedbackButton. */
+export function FeedbackDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [message, setMessage] = useState('');
   // Honeypot: real people never see or fill this field; bots that do are quietly dropped.
   const [honeypot, setHoneypot] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const modalRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  // Whether the modal has been open, so the close branch below only runs on a real close — not
-  // on mount, where it would pull focus to this button (there's one in the footer of every page).
-  const wasOpenRef = useRef(false);
   const titleId = useId();
 
-  // Focus the textarea when the modal opens; give focus back to the trigger when it closes.
   useEffect(() => {
-    if (isOpen) {
-      wasOpenRef.current = true;
-      textareaRef.current?.focus();
-      return;
-    }
-    if (!wasOpenRef.current) return;
-    wasOpenRef.current = false;
-    if (triggerRef.current?.isConnected) triggerRef.current.focus();
+    if (isOpen) textareaRef.current?.focus();
   }, [isOpen]);
+
+  // Say thanks for a moment, then close. If they've closed it already, only reset it: closing again
+  // would pull focus away from whatever they've moved on to.
+  useEffect(() => {
+    if (status !== 'sent') return;
+    const timer = window.setTimeout(
+      () => {
+        if (isOpen) onClose();
+        setStatus('idle');
+      },
+      isOpen ? 2000 : 0
+    );
+    return () => window.clearTimeout(timer);
+  }, [isOpen, status, onClose]);
 
   // Escape closes; Tab cycles inside the modal while it is open.
   useEffect(() => {
@@ -43,7 +73,7 @@ export function FeedbackButton({ className, children }: FeedbackButtonProps) {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setIsOpen(false);
+        onClose();
         return;
       }
       if (e.key !== 'Tab' || !modalRef.current) return;
@@ -61,20 +91,20 @@ export function FeedbackButton({ className, children }: FeedbackButtonProps) {
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   // Close on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+        onClose();
       }
     };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,10 +135,6 @@ export function FeedbackButton({ className, children }: FeedbackButtonProps) {
       if (res.ok) {
         setStatus('sent');
         setMessage('');
-        setTimeout(() => {
-          setIsOpen(false);
-          setStatus('idle');
-        }, 2000);
       } else {
         setStatus('error');
       }
@@ -117,119 +143,97 @@ export function FeedbackButton({ className, children }: FeedbackButtonProps) {
     }
   };
 
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className={
-          className ||
-          'text-sm sm:text-base font-medium underline underline-offset-2 decoration-dashed hover:decoration-solid cursor-pointer'
-        }
-        aria-label="Send feedback"
-        aria-haspopup="dialog"
-      >
-        {children || (className ? 'Send feedback' : '💬 Send feedback')}
-      </button>
-
-      {isOpen &&
-        createPortal(
-          // data-feedback-modal lets the header/mobile menus ignore clicks that land in here.
-          <div className="feedback-overlay" data-feedback-modal>
-            <div
-              ref={modalRef}
-              className="feedback-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-            >
-              <div className="feedback-header">
-                <h3 id={titleId}>Send feedback</h3>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="feedback-close"
-                  aria-label="Close"
+  return isOpen
+    ? createPortal(
+        // data-feedback-modal lets the header/mobile menus ignore clicks that land in here.
+        <div className="feedback-overlay" data-feedback-modal>
+          <div
+            ref={modalRef}
+            className="feedback-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+          >
+            <div className="feedback-header">
+              <h3 id={titleId}>Send feedback</h3>
+              <button type="button" onClick={onClose} className="feedback-close" aria-label="Close">
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              {status === 'sent' ? (
-                <div className="feedback-success" role="status">
-                  <svg
-                    className="w-8 h-8"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                  <p>Thanks for your feedback!</p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit}>
-                  <label htmlFor={`${titleId}-message`} className="sr-only">
-                    Your feedback
-                  </label>
-                  <textarea
-                    id={`${titleId}-message`}
-                    ref={textareaRef}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Bugs, feature requests, love notes..."
-                    className="feedback-textarea"
-                    rows={4}
-                    disabled={status === 'sending'}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
                   />
-                  <input
-                    type="text"
-                    name="botcheck"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    className="hidden"
-                  />
-                  {status === 'error' && (
-                    <p className="feedback-error" role="alert">
-                      something went wrong, try again?
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={!message.trim() || status === 'sending'}
-                    className="btn btn-primary w-full"
-                  >
-                    {status === 'sending' ? 'sending...' : 'send'}
-                  </button>
-                </form>
-              )}
+                </svg>
+              </button>
             </div>
-          </div>,
-          document.body
-        )}
-    </>
-  );
+
+            {status === 'sent' ? (
+              <div className="feedback-success" role="status">
+                <svg
+                  className="w-8 h-8"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+                <p>Thanks for your feedback!</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit}>
+                <label htmlFor={`${titleId}-message`} className="sr-only">
+                  Your feedback
+                </label>
+                <textarea
+                  id={`${titleId}-message`}
+                  ref={textareaRef}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Bugs, feature requests, love notes..."
+                  className="feedback-textarea"
+                  rows={4}
+                  disabled={status === 'sending'}
+                />
+                <input
+                  type="text"
+                  name="botcheck"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+                {status === 'error' && (
+                  <p className="feedback-error" role="alert">
+                    something went wrong, try again?
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={!message.trim() || status === 'sending'}
+                  className="btn btn-primary w-full"
+                >
+                  {status === 'sending' ? 'sending...' : 'send'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>,
+        document.body
+      )
+    : null;
 }

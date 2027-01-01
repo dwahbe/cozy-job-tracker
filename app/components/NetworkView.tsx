@@ -183,7 +183,7 @@ export function NetworkView({
       const error = await columnRequest(
         '/api/network/add-column',
         { column },
-        'Failed to add column'
+        'Failed to add field'
       );
       if (!error) router.refresh();
       return error;
@@ -196,7 +196,7 @@ export function NetworkView({
       const error = await columnRequest(
         '/api/network/manage-column',
         { action: 'update', columnName: oldName, column },
-        'Failed to update column'
+        'Failed to update field'
       );
       if (!error) router.refresh();
       return error;
@@ -209,7 +209,7 @@ export function NetworkView({
       const error = await columnRequest(
         '/api/network/manage-column',
         { action: 'delete', columnName: name },
-        'Failed to delete column'
+        'Failed to delete field'
       );
       if (!error) router.refresh();
       return error;
@@ -229,7 +229,7 @@ export function NetworkView({
       const error = await columnRequest(
         '/api/network/reorder-columns',
         { columnOrder: newOrder },
-        'Failed to reorder columns'
+        'Failed to reorder fields'
       );
       if (!error) router.refresh();
       return error;

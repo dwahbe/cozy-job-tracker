@@ -183,7 +183,7 @@ export const toolDefinitions: ToolDef[] = [
     config: {
       title: 'Update a job',
       description:
-        'Update fields on an existing job. Provide the job ID and whichever fields you want to change. Use customFields to set custom column values by column name.',
+        'Update fields on an existing job. Provide the job ID and whichever fields you want to change. Use customFields to set custom field values by field name.',
       inputSchema: {
         jobId: z.string().describe('The job ID to update'),
         title: z.string().optional().describe('New job title'),
@@ -201,7 +201,7 @@ export const toolDefinitions: ToolDef[] = [
           .record(z.string(), z.string())
           .optional()
           .describe(
-            'Custom column values to update, keyed by column name. For checkbox columns use "Yes"/"No". For dropdown columns use one of the allowed options.'
+            'Custom field values to update, keyed by field name. For checkbox fields use "Yes"/"No". For dropdown fields use one of the allowed options.'
           ),
       },
     },
@@ -603,7 +603,7 @@ export const toolDefinitions: ToolDef[] = [
     config: {
       title: 'Update a person',
       description:
-        'Update fields on an existing person. Provide the person ID and whichever fields you want to change. Use customFields to set custom column values by column name.',
+        'Update fields on an existing person. Provide the person ID and whichever fields you want to change. Use customFields to set custom field values by field name.',
       inputSchema: {
         personId: z.string().describe('The person ID to update'),
         name: z.string().optional().describe('New name'),
@@ -618,7 +618,7 @@ export const toolDefinitions: ToolDef[] = [
           .record(z.string(), z.string())
           .optional()
           .describe(
-            'Custom column values to update, keyed by column name. For checkbox columns use "Yes"/"No". For dropdown columns use one of the allowed options.'
+            'Custom field values to update, keyed by field name. For checkbox fields use "Yes"/"No". For dropdown fields use one of the allowed options.'
           ),
       },
     },

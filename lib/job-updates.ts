@@ -3,16 +3,29 @@ import { generateJobId } from '@/lib/kv';
 import type { Interaction, NetworkData, Person, PersonStatus } from '@/lib/network';
 import { PERSON_STATUSES, generateInteractionId, generatePersonId } from '@/lib/network';
 import type { Column } from '@/lib/markdown';
-import { STATUS_OPTIONS, linkScheme } from '@/lib/job-utils';
+import {
+  MANUAL,
+  NOT_LISTED,
+  PAGE_UNREAD,
+  PAGE_WAITING,
+  STATUS_OPTIONS,
+  UNKNOWN_COMPANY,
+  UNKNOWN_TITLE,
+  linkHost,
+  linkScheme,
+  toHref,
+} from '@/lib/job-utils';
 import {
   CUSTOM_TEXT_MAX,
   LINK_MAX,
+  MAX_BULK_JOBS,
   MAX_LINKED_JOBS,
   NOTES_MAX,
   TEXT_FIELD_MAX,
 } from '@/lib/limits';
-import { fail, ok } from '@/lib/outcome';
+import { fail, ok, unchanged } from '@/lib/outcome';
 import type { Outcome } from '@/lib/outcome';
+import type { ValidatedJob } from '@/lib/validateExtraction';
 
 /**
  * The one place that decides what a job or person update may contain. The web app, the
@@ -184,7 +197,7 @@ function checkJobField(board: Board, field: string, value: string): JobWrite | {
   }
 
   const column = findColumn(board.columns, field);
-  if (!column) return { error: `Unknown column "${field}"` };
+  if (!column) return { error: `Unknown field "${field}"` };
   const checked = checkCustomValue(column, value);
   return 'error' in checked ? checked : { custom: column.name, value: checked.value };
 }
@@ -207,14 +220,137 @@ export function applyJobUpdates(board: Board, jobId: string, updates: unknown): 
     writes.push(checked);
   }
 
+  // Worked out before the link changes, so that a stand-in company can follow it.
+  const isStandIn = awaitsPage(job) && job.company === standInCompany(job.link);
+  const writesTo = (name: JobTextField) =>
+    writes.some((write) => 'builtin' in write && write.builtin === name);
+
   for (const write of writes) {
     if ('builtin' in write) job[write.builtin] = write.value;
     else job.customFields[write.custom] = write.value;
+  }
+  if (isStandIn && writesTo('link') && !writesTo('company')) {
+    job.company = standInCompany(job.link);
   }
   return ok(job);
 }
 
 const str = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+
+function defaultCustomFields(columns: Column[]): Record<string, string> {
+  return Object.fromEntries(columns.map((c) => [c.name, c.type === 'checkbox' ? 'No' : '']));
+}
+
+export interface AddedLinks {
+  /** One id per link, in order; a link that's already on the board gives that job's id. */
+  jobIds: string[];
+  /** The ids that are new. */
+  added: string[];
+}
+
+/** What stands in for the company until the page is read. */
+function standInCompany(link: string): string {
+  return linkHost(link).slice(0, TEXT_FIELD_MAX) || UNKNOWN_COMPANY;
+}
+
+/** Whether the job was saved by link and its page hasn't given anything yet. */
+function awaitsPage(job: Job): boolean {
+  return job.verified === PAGE_WAITING || job.verified === PAGE_UNREAD;
+}
+
+/**
+ * Save postings by link alone, before their pages have been read, so a slow or blocked page
+ * never costs someone the job. fillJobFromPage() completes them afterwards.
+ */
+export function addLinkJobs(board: Board, input: unknown): Outcome<AddedLinks> {
+  if (!Array.isArray(input) || input.length === 0) return fail(400, 'No links provided');
+  if (input.length > MAX_BULK_JOBS) return fail(400, `Maximum ${MAX_BULK_JOBS} jobs at a time`);
+
+  const jobIds: string[] = [];
+  const added: string[] = [];
+  for (const entry of input) {
+    const link = str(entry)?.trim() ?? '';
+    if (!link || !linkHost(link)) return fail(400, 'Each job needs a valid link');
+    const linkError = getLinkError(link);
+    if (linkError) return fail(400, linkError);
+
+    const existing = board.jobs.find((job) => job.link && toHref(job.link) === toHref(link));
+    if (existing) {
+      jobIds.push(existing.id);
+      continue;
+    }
+    const job: Job = {
+      id: generateJobId(),
+      title: UNKNOWN_TITLE,
+      company: standInCompany(link),
+      link,
+      location: NOT_LISTED,
+      employmentType: NOT_LISTED,
+      notes: '',
+      status: 'Saved',
+      dueDate: '',
+      parsedOn: new Date().toISOString().split('T')[0],
+      verified: PAGE_WAITING,
+      customFields: defaultCustomFields(board.columns),
+    };
+    board.jobs.push(job);
+    jobIds.push(job.id);
+    added.push(job.id);
+  }
+  return added.length > 0 ? ok({ jobIds, added }) : unchanged({ jobIds, added });
+}
+
+/** Note that a job's page was tried and couldn't be read, so it isn't tried again by itself. */
+export function markPageUnread(board: Board, jobId: string): Outcome<undefined> {
+  const job = board.jobs.find((j) => j.id === jobId);
+  if (job?.verified !== PAGE_WAITING) return unchanged();
+  job.verified = PAGE_UNREAD;
+  return ok();
+}
+
+/**
+ * Fill a saved job's blanks from what the page at `readFrom` said. Anything the user has already
+ * typed (or the status they've moved it to) is left alone.
+ */
+export function fillJobFromPage(
+  board: Board,
+  jobId: string,
+  page: ValidatedJob,
+  readFrom: string
+): Outcome<Job> {
+  const job = board.jobs.find((j) => j.id === jobId);
+  if (!job) return fail(404, 'Job not found');
+
+  const text = (value: string | null) => value?.trim().slice(0, TEXT_FIELD_MAX) ?? '';
+  const blank = (value: string) => !value || value === NOT_LISTED;
+  const title = text(page.title);
+  const company = text(page.company);
+  const location = text(page.location);
+  const employmentType = text(page.employment_type);
+
+  const saidAnything =
+    title || company || location || employmentType || page.notes || page.due_date;
+  if (!saidAnything) {
+    markPageUnread(board, jobId);
+    return ok(job);
+  }
+
+  if (title && job.title === UNKNOWN_TITLE) job.title = title;
+  // The stand-in goes even if the page didn't name the company: a job board isn't the employer.
+  const isStandIn = awaitsPage(job) && job.company === standInCompany(job.link);
+  if (isStandIn || job.company === UNKNOWN_COMPANY) job.company = company || UNKNOWN_COMPANY;
+  if (location && blank(job.location)) job.location = location;
+  if (employmentType && blank(job.employmentType)) job.employmentType = employmentType;
+  if (page.notes && !job.notes) job.notes = page.notes.slice(0, NOTES_MAX);
+  if (page.due_date && !job.dueDate && isDueDateValue(page.due_date)) job.dueDate = page.due_date;
+  // Swap a short or tracking link for where it led, unless the link was changed in the meantime.
+  const sameLink = toHref(job.link) === toHref(readFrom);
+  if (title && sameLink && !getLinkError(page.finalUrl)) job.link = page.finalUrl;
+
+  if (page.isVerified) job.verified = 'Yes';
+  else if (job.verified !== MANUAL) job.verified = 'No';
+  return ok(job);
+}
 
 /**
  * Add a job from user-entered fields (manual form, extension manual path, MCP add_job).
@@ -229,24 +365,19 @@ export function addManualJob(board: Board, input: unknown, verified: string): Ou
   const company = str(fields.company)?.trim() ?? '';
   if (!title || !company) return fail(400, 'Title and company are required');
 
-  const customFields: Record<string, string> = {};
-  for (const column of board.columns) {
-    customFields[column.name] = column.type === 'checkbox' ? 'No' : '';
-  }
-
   const job: Job = {
     id: generateJobId(),
     title,
     company,
     link: str(fields.link)?.trim() ?? '',
-    location: str(fields.location)?.trim() || 'Not listed',
-    employmentType: str(fields.employmentType)?.trim() || 'Not listed',
+    location: str(fields.location)?.trim() || NOT_LISTED,
+    employmentType: str(fields.employmentType)?.trim() || NOT_LISTED,
     notes: str(fields.notes) ?? '',
     status: 'Saved',
     dueDate: '',
     parsedOn: new Date().toISOString().split('T')[0],
     verified,
-    customFields,
+    customFields: defaultCustomFields(board.columns),
   };
   board.jobs.push(job);
 
@@ -348,7 +479,7 @@ function checkPersonField(
   }
 
   const column = findColumn(network.columns, field);
-  if (!column) return { error: `Unknown column "${field}"` };
+  if (!column) return { error: `Unknown field "${field}"` };
   const checked = checkCustomValue(column, value);
   return 'error' in checked ? checked : { custom: column.name, value: checked.value };
 }

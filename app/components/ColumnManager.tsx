@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { isReservedColumnName } from '@/lib/custom-column-utils';
+import { COLUMN_TYPE_OPTIONS, isReservedColumnName } from '@/lib/custom-column-utils';
 import {
   DndContext,
   closestCenter,
@@ -22,17 +22,57 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { Column } from '@/lib/markdown';
 import { DropdownOptionsEditor, type OptionEntry } from './DropdownOptionsEditor';
+import { OptionSelect } from './OptionSelect';
 
 interface ColumnManagerProps {
   columns: Column[];
+  form: FieldForm;
+  onAdded?: () => void;
 }
 
 type EditingColumn = {
   originalName: string;
   name: string;
-  type: 'text' | 'checkbox' | 'dropdown' | 'date';
+  type: Column['type'];
   options: OptionEntry[];
 };
+
+const NO_OPTIONS: OptionEntry[] = [{ value: '' }];
+
+/**
+ * The form for adding or editing a field, as far as it's been filled in. It belongs to whatever
+ * shows the ColumnManager, so closing the popover doesn't throw away what's been typed.
+ */
+export function useFieldForm() {
+  const [isAdding, setIsAdding] = useState(false);
+  const [editing, setEditing] = useState<EditingColumn | null>(null);
+  const [newName, setNewName] = useState('');
+  const [newType, setNewType] = useState<Column['type']>('text');
+  const [newOptions, setNewOptions] = useState(NO_OPTIONS);
+
+  return {
+    isAdding,
+    setIsAdding,
+    editing,
+    setEditing,
+    newName,
+    setNewName,
+    newType,
+    setNewType,
+    newOptions,
+    setNewOptions,
+    /** Whether a new field has been started. */
+    hasDraft: newName.trim() !== '' || newOptions.some((option) => option.value.trim() !== ''),
+    clearNew: () => {
+      setIsAdding(false);
+      setNewName('');
+      setNewType('text');
+      setNewOptions(NO_OPTIONS);
+    },
+  };
+}
+
+type FieldForm = ReturnType<typeof useFieldForm>;
 
 // Sortable column chip component
 function SortableColumnChip({
@@ -80,7 +120,7 @@ function SortableColumnChip({
         <button
           onClick={onEdit}
           className="p-1 rounded hover:bg-accent-soft active:bg-accent-soft"
-          title="Edit column"
+          title="Edit field"
         >
           <svg
             className="w-3.5 h-3.5 sm:w-3 sm:h-3"
@@ -100,7 +140,7 @@ function SortableColumnChip({
           onClick={onDelete}
           disabled={isDeleting}
           className="p-1 rounded hover:bg-danger-soft active:bg-danger-soft text-danger disabled:opacity-50"
-          title="Delete column"
+          title="Delete field"
         >
           <svg
             className="w-3.5 h-3.5 sm:w-3 sm:h-3"
@@ -121,10 +161,14 @@ function SortableColumnChip({
   );
 }
 
-export function ColumnManager({ columns }: ColumnManagerProps) {
+/**
+ * Add, edit and rearrange custom fields ("columns" in the code and stored data). Shown in a
+ * popover, so it brings no box of its own.
+ */
+export function ColumnManager({ columns, form, onAdded }: ColumnManagerProps) {
   const router = useRouter();
-  const [isAdding, setIsAdding] = useState(false);
-  const [editing, setEditing] = useState<EditingColumn | null>(null);
+  const { isAdding, setIsAdding, editing, setEditing } = form;
+  const { newName, setNewName, newType, setNewType, newOptions, setNewOptions } = form;
   const [deleting, setDeleting] = useState<string | null>(null);
   const [localColumns, setLocalColumns] = useState(columns);
 
@@ -132,11 +176,6 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
   useEffect(() => {
     setLocalColumns(columns);
   }, [columns]);
-
-  // Add form state
-  const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState<'text' | 'checkbox' | 'dropdown' | 'date'>('text');
-  const [newOptions, setNewOptions] = useState<OptionEntry[]>([{ value: '' }]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,14 +215,14 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          setError(data.error || 'Failed to reorder columns');
+          setError(data.error || 'Failed to reorder fields');
           setLocalColumns(columns);
           return;
         }
 
         router.refresh();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to reorder columns');
+        setError(err instanceof Error ? err.message : 'Failed to reorder fields');
         setLocalColumns(columns); // Revert on error
       }
     }
@@ -206,7 +245,7 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
       };
 
       if (isReservedColumnName(column.name, 'board')) {
-        setError(`"${column.name}" is a built-in column name — pick another`);
+        setError(`"${column.name}" is a built-in field name — pick another`);
         setLoading(false);
         return;
       }
@@ -214,7 +253,7 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
       if (newType === 'dropdown') {
         const opts = newOptions.map((o) => o.value.trim()).filter(Boolean);
         if (opts.length === 0) {
-          setError('Dropdown columns need at least one option');
+          setError('Dropdown fields need at least one option');
           setLoading(false);
           return;
         }
@@ -238,17 +277,15 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(data.error || 'Failed to add column');
+        setError(data.error || 'Failed to add field');
         return;
       }
 
-      setNewName('');
-      setNewType('text');
-      setNewOptions([{ value: '' }]);
-      setIsAdding(false);
+      form.clearNew();
+      onAdded?.();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add column');
+      setError(err instanceof Error ? err.message : 'Failed to add field');
     } finally {
       setLoading(false);
     }
@@ -275,7 +312,7 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
       if (editing.type === 'dropdown') {
         const opts = editing.options.map((o) => o.value.trim()).filter(Boolean);
         if (opts.length === 0) {
-          setError('Dropdown columns need at least one option');
+          setError('Dropdown fields need at least one option');
           setLoading(false);
           return;
         }
@@ -299,21 +336,21 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(data.error || 'Failed to update column');
+        setError(data.error || 'Failed to update field');
         return;
       }
 
       setEditing(null);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update column');
+      setError(err instanceof Error ? err.message : 'Failed to update field');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (columnName: string) => {
-    if (!confirm(`Delete column "${columnName}"? This will remove this field from all jobs.`)) {
+    if (!confirm(`Delete field "${columnName}"? This will remove it from all jobs.`)) {
       return;
     }
 
@@ -327,13 +364,13 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(data.error || 'Failed to delete column');
+        setError(data.error || 'Failed to delete field');
         return;
       }
 
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete column');
+      setError(err instanceof Error ? err.message : 'Failed to delete field');
     } finally {
       setDeleting(null);
     }
@@ -353,17 +390,17 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
   };
 
   return (
-    <div className="mb-6 sm:mb-8">
+    <div>
       {/* Error message */}
       {error && <div className="callout callout-error mb-3">{error}</div>}
 
       {/* Edit form */}
       {editing && (
-        <div className="card p-5 mb-3">
-          <h3 className="text-base font-semibold mb-3">Edit column</h3>
+        <div className="mb-4">
+          <h3 className="text-base font-semibold mb-3">Edit field</h3>
           <form onSubmit={handleEdit} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Column name</label>
+              <label className="block text-sm font-medium mb-1">Field name</label>
               <input
                 type="text"
                 value={editing.name}
@@ -375,21 +412,13 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
             <div>
               <label className="block text-sm font-medium mb-1">Type</label>
-              <select
+              <OptionSelect
+                label="Type"
                 value={editing.type}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    type: e.target.value as 'text' | 'checkbox' | 'dropdown' | 'date',
-                  })
-                }
+                options={COLUMN_TYPE_OPTIONS}
+                onChange={(type) => setEditing({ ...editing, type })}
                 className="select w-full"
-              >
-                <option value="text">Text</option>
-                <option value="checkbox">Checkbox (Yes/No)</option>
-                <option value="dropdown">Dropdown</option>
-                <option value="date">Date</option>
-              </select>
+              />
             </div>
 
             {editing.type === 'dropdown' && (
@@ -424,11 +453,11 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
       {/* Add form */}
       {isAdding ? (
-        <div className="card p-5 mb-3">
-          <h3 className="text-base font-semibold mb-3">Add custom column</h3>
+        <div className={localColumns.length > 0 ? 'mb-4' : undefined}>
+          <h3 className="text-base font-semibold mb-3">Add custom field</h3>
           <form onSubmit={handleAdd} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Column name</label>
+              <label className="block text-sm font-medium mb-1">Field name</label>
               <input
                 type="text"
                 value={newName}
@@ -441,18 +470,13 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
 
             <div>
               <label className="block text-sm font-medium mb-1">Type</label>
-              <select
+              <OptionSelect
+                label="Type"
                 value={newType}
-                onChange={(e) =>
-                  setNewType(e.target.value as 'text' | 'checkbox' | 'dropdown' | 'date')
-                }
+                options={COLUMN_TYPE_OPTIONS}
+                onChange={setNewType}
                 className="select w-full"
-              >
-                <option value="text">Text</option>
-                <option value="checkbox">Checkbox (Yes/No)</option>
-                <option value="dropdown">Dropdown</option>
-                <option value="date">Date</option>
-              </select>
+              />
             </div>
 
             {newType === 'dropdown' && (
@@ -465,12 +489,12 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
                 disabled={loading || !newName.trim()}
                 className="btn btn-primary"
               >
-                {loading ? 'Adding...' : 'Add column'}
+                {loading ? 'Adding...' : 'Add field'}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setIsAdding(false);
+                  form.clearNew();
                   setError(null);
                 }}
                 className="btn btn-ghost"
@@ -483,7 +507,7 @@ export function ColumnManager({ columns }: ColumnManagerProps) {
       ) : (
         !editing && (
           <button onClick={() => setIsAdding(true)} className="btn btn-soft text-sm mb-3">
-            + Add custom column
+            + Add custom field
           </button>
         )
       )}

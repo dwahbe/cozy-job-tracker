@@ -12,6 +12,7 @@ export function ViewToggle({ view, onViewChange }: ViewToggleProps) {
     <div className="view-toggle">
       <button
         onClick={() => onViewChange('kanban')}
+        title="Board"
         className={`view-toggle-btn ${view === 'kanban' ? 'active' : ''}`}
         aria-pressed={view === 'kanban'}
       >
@@ -44,10 +45,11 @@ export function ViewToggle({ view, onViewChange }: ViewToggleProps) {
             strokeWidth="1.5"
           />
         </svg>
-        <span>Board</span>
+        <span className="max-lg:sr-only">Board</span>
       </button>
       <button
         onClick={() => onViewChange('table')}
+        title="Table"
         className={`view-toggle-btn ${view === 'table' ? 'active' : ''}`}
         aria-pressed={view === 'table'}
       >
@@ -59,10 +61,11 @@ export function ViewToggle({ view, onViewChange }: ViewToggleProps) {
             strokeLinecap="round"
           />
         </svg>
-        <span>Table</span>
+        <span className="max-lg:sr-only">Table</span>
       </button>
       <button
         onClick={() => onViewChange('cards')}
+        title="Grid"
         className={`view-toggle-btn ${view === 'cards' ? 'active' : ''}`}
         aria-pressed={view === 'cards'}
       >
@@ -72,7 +75,7 @@ export function ViewToggle({ view, onViewChange }: ViewToggleProps) {
           <rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
           <rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        <span>Cards</span>
+        <span className="max-lg:sr-only">Grid</span>
       </button>
     </div>
   );

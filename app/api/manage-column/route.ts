@@ -29,7 +29,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error('Update column error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to update column' },
+      { error: error instanceof Error ? error.message : 'Failed to update field' },
       { status: 500 }
     );
   }
@@ -51,7 +51,7 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     console.error('Reorder columns error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to reorder columns' },
+      { error: error instanceof Error ? error.message : 'Failed to reorder fields' },
       { status: 500 }
     );
   }
@@ -65,7 +65,7 @@ export async function DELETE(request: NextRequest) {
 
     const columnName = request.nextUrl.searchParams.get('name');
     if (!columnName) {
-      return NextResponse.json({ error: 'Column name is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Field name is required' }, { status: 400 });
     }
 
     const result = await withBoard(userId, (board) =>
@@ -77,7 +77,7 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     console.error('Delete column error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to delete column' },
+      { error: error instanceof Error ? error.message : 'Failed to delete field' },
       { status: 500 }
     );
   }

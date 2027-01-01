@@ -19,9 +19,10 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Column } from '@/lib/markdown';
-import { isReservedColumnName } from '@/lib/custom-column-utils';
+import { COLUMN_TYPE_OPTIONS, isReservedColumnName } from '@/lib/custom-column-utils';
 import type { ColumnKind } from '@/lib/custom-column-utils';
 import { DropdownOptionsEditor, type OptionEntry } from './DropdownOptionsEditor';
+import { OptionSelect } from './OptionSelect';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -101,7 +102,7 @@ function SortableColumnChip({
         <button
           onClick={onEdit}
           className="p-1 rounded hover:bg-accent-soft active:bg-accent-soft"
-          title="Edit column"
+          title="Edit field"
         >
           <svg
             className="w-3.5 h-3.5 sm:w-3 sm:h-3"
@@ -121,7 +122,7 @@ function SortableColumnChip({
           onClick={onDelete}
           disabled={isDeleting}
           className="p-1 rounded hover:bg-danger-soft active:bg-danger-soft text-danger disabled:opacity-50"
-          title="Delete column"
+          title="Delete field"
         >
           <svg
             className="w-3.5 h-3.5 sm:w-3 sm:h-3"
@@ -220,7 +221,7 @@ export function BoardColumnManager({
     };
 
     if (isReservedColumnName(column.name, kind)) {
-      setError(`"${column.name}" is a built-in column name — pick another`);
+      setError(`"${column.name}" is a built-in field name — pick another`);
       setLoading(false);
       return;
     }
@@ -228,7 +229,7 @@ export function BoardColumnManager({
     if (newType === 'dropdown') {
       const opts = newOptions.map((o) => o.value.trim()).filter(Boolean);
       if (opts.length === 0) {
-        setError('Dropdown columns need at least one option');
+        setError('Dropdown fields need at least one option');
         setLoading(false);
         return;
       }
@@ -271,7 +272,7 @@ export function BoardColumnManager({
     if (editing.type === 'dropdown') {
       const opts = editing.options.map((o) => o.value.trim()).filter(Boolean);
       if (opts.length === 0) {
-        setError('Dropdown columns need at least one option');
+        setError('Dropdown fields need at least one option');
         setLoading(false);
         return;
       }
@@ -298,7 +299,7 @@ export function BoardColumnManager({
 
   // Delete column
   const handleDelete = async (columnName: string) => {
-    if (!confirm(`Delete column "${columnName}"? This will remove this field from all entries.`)) {
+    if (!confirm(`Delete field "${columnName}"? This will remove it from all entries.`)) {
       return;
     }
     setDeletingCol(columnName);
@@ -332,10 +333,10 @@ export function BoardColumnManager({
       {/* Edit form */}
       {editing && (
         <div className="card p-5 mb-3">
-          <h3 className="text-base font-semibold mb-3">Edit column</h3>
+          <h3 className="text-base font-semibold mb-3">Edit field</h3>
           <form onSubmit={handleEdit} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Column name</label>
+              <label className="block text-sm font-medium mb-1">Field name</label>
               <input
                 type="text"
                 value={editing.name}
@@ -346,21 +347,13 @@ export function BoardColumnManager({
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Type</label>
-              <select
+              <OptionSelect
+                label="Type"
                 value={editing.type}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    type: e.target.value as 'text' | 'checkbox' | 'dropdown' | 'date',
-                  })
-                }
+                options={COLUMN_TYPE_OPTIONS}
+                onChange={(type) => setEditing({ ...editing, type })}
                 className="select w-full"
-              >
-                <option value="text">Text</option>
-                <option value="checkbox">Checkbox (Yes/No)</option>
-                <option value="dropdown">Dropdown</option>
-                <option value="date">Date</option>
-              </select>
+              />
             </div>
             {editing.type === 'dropdown' && (
               <DropdownOptionsEditor
@@ -394,7 +387,7 @@ export function BoardColumnManager({
       {/* Add form */}
       {isAdding ? (
         <div className="card p-5 mb-3">
-          <h3 className="text-base font-semibold mb-3">Add custom column</h3>
+          <h3 className="text-base font-semibold mb-3">Add custom field</h3>
 
           {/* Prebuilt columns section */}
           {(hasPrebuilt || hasToggles) && (
@@ -438,7 +431,7 @@ export function BoardColumnManager({
 
           <form onSubmit={handleAdd} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Column name</label>
+              <label className="block text-sm font-medium mb-1">Field name</label>
               <input
                 type="text"
                 value={newName}
@@ -451,18 +444,13 @@ export function BoardColumnManager({
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Type</label>
-              <select
+              <OptionSelect
+                label="Type"
                 value={newType}
-                onChange={(e) =>
-                  setNewType(e.target.value as 'text' | 'checkbox' | 'dropdown' | 'date')
-                }
+                options={COLUMN_TYPE_OPTIONS}
+                onChange={setNewType}
                 className="select w-full"
-              >
-                <option value="text">Text</option>
-                <option value="checkbox">Checkbox (Yes/No)</option>
-                <option value="dropdown">Dropdown</option>
-                <option value="date">Date</option>
-              </select>
+              />
             </div>
             {newType === 'dropdown' && (
               <DropdownOptionsEditor options={newOptions} onChange={setNewOptions} />
@@ -473,7 +461,7 @@ export function BoardColumnManager({
                 disabled={loading || !newName.trim()}
                 className="btn btn-primary"
               >
-                {loading ? 'Adding...' : 'Add column'}
+                {loading ? 'Adding...' : 'Add field'}
               </button>
               <button
                 type="button"
@@ -491,7 +479,7 @@ export function BoardColumnManager({
       ) : (
         !editing && (
           <button onClick={() => setIsAdding(true)} className="btn btn-soft text-sm mb-3">
-            + Add custom column
+            + Add custom field
           </button>
         )
       )}

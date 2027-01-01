@@ -3,6 +3,7 @@
 import type { Person, PersonStatus } from '@/lib/network';
 import { BUILTIN_NETWORK_COLUMN_LABELS, STATUS_LABELS, PERSON_STATUSES } from '@/lib/network';
 import type { Column, ParsedJob } from '@/lib/markdown';
+import { jobName, shown } from '@/lib/job-board';
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { BoardTable, type BoardColumnDef, type CellHelpers } from './BoardTable';
 import { showToast } from './Toast';
@@ -143,7 +144,7 @@ function LinkedJobsCell({
           <div className="flex flex-col gap-0.5">
             {linkedJobs.map((j) => (
               <span key={j!.id} className="chip text-xs truncate max-w-[140px]">
-                {j!.company || j!.title || 'Job'}
+                {jobName(j!)}
               </span>
             ))}
           </div>
@@ -190,8 +191,10 @@ function LinkedJobsCell({
                   )}
                 </span>
                 <span className="truncate min-w-0">
-                  {j.title || j.company || 'Untitled'}
-                  {j.title && j.company && <span className="muted ml-1">at {j.company}</span>}
+                  {shown(j.title) || jobName(j)}
+                  {shown(j.title) && shown(j.company) && (
+                    <span className="muted ml-1">at {j.company}</span>
+                  )}
                 </span>
               </button>
             ))

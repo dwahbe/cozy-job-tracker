@@ -99,7 +99,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-html,
+/* On body alone: open menus lock scrolling through body, which would unstick sticky headers if
+   html set its own overflow too. */
 body {
   overflow-x: clip;
 }
@@ -205,19 +206,6 @@ a:focus-visible {
 
 .card-solid {
   background: var(--surface-solid);
-}
-
-.card-hover {
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
-}
-
-.card-hover:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-hover);
-  border-color: rgba(217, 119, 6, 0.55);
 }
 
 .btn {
@@ -349,48 +337,6 @@ a:focus-visible {
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
   min-height: auto;
-}
-
-/* Bulk add progress list */
-.bulk-progress-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 10px;
-  transition: background-color 150ms ease;
-}
-
-.bulk-progress-item.success {
-  background: var(--success-soft);
-}
-
-.bulk-progress-item.failed {
-  background: var(--danger-soft);
-}
-
-.bulk-progress-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.bulk-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid rgba(217, 119, 6, 0.25);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: bulkSpin 600ms linear infinite;
-}
-
-@keyframes bulkSpin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .footer {
@@ -720,18 +666,6 @@ a:focus-visible {
   min-width: 340px;
   max-width: calc(100vw - 16px);
   padding: 6px;
-  animation: sortPopIn 150ms ease;
-}
-
-@keyframes sortPopIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .sort-empty {
@@ -774,10 +708,9 @@ a:focus-visible {
 
 .sort-field-select,
 .sort-dir-select {
-  appearance: none;
   border: 1px solid rgba(217, 119, 6, 0.2);
   border-radius: 6px;
-  padding: 5px 22px 5px 8px;
+  padding: 5px 8px;
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--foreground);
@@ -786,10 +719,6 @@ a:focus-visible {
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2378716c' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-  background-position: right 3px center;
-  background-repeat: no-repeat;
-  background-size: 14px;
 }
 
 .sort-field-select:focus,
@@ -974,30 +903,6 @@ a:focus-visible {
   animation: row-highlight-fade 2.5s ease-out;
 }
 
-@keyframes card-highlight-fade {
-  0% {
-    box-shadow:
-      0 0 0 2.5px rgba(217, 119, 6, 0.55),
-      var(--shadow);
-    border-color: rgba(217, 119, 6, 0.6);
-  }
-  50% {
-    box-shadow:
-      0 0 0 2px rgba(217, 119, 6, 0.2),
-      var(--shadow);
-    border-color: rgba(217, 119, 6, 0.3);
-  }
-  100% {
-    box-shadow: var(--shadow);
-    border-color: var(--border);
-  }
-}
-
-.card.card-highlight,
-.kanban-card.card-highlight {
-  animation: card-highlight-fade 2.5s ease-out;
-}
-
 /* Table cells */
 .th-title {
   min-width: 180px;
@@ -1029,6 +934,23 @@ a:focus-visible {
 }
 .th-actions {
   width: 50px;
+}
+
+.add-field-btn {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  margin: -8px -5px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--muted-2);
+  cursor: pointer;
+}
+
+.add-field-btn:hover,
+.add-field-btn[data-state='open'] {
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--foreground);
 }
 
 .td-title .job-link {
@@ -1073,27 +995,17 @@ a:focus-visible {
 }
 
 /* Status select in table */
-.board-select,
-.status-select,
-.table-select {
+.board-select {
   padding: 4px 8px;
-  padding-right: 24px;
   font-size: 0.8rem;
   font-weight: 500;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(217, 119, 6, 0.15);
   cursor: pointer;
-  appearance: none;
   background-color: var(--surface-solid);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-  background-position: right 4px center;
-  background-repeat: no-repeat;
-  background-size: 16px;
 }
 
-.board-select:focus,
-.status-select:focus,
-.table-select:focus {
+.board-select:focus {
   outline: none;
   box-shadow: 0 0 0 2px var(--ring);
 }
@@ -1148,7 +1060,24 @@ a:focus-visible {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-/* Dropdown option colors — placed after .select / .table-select so fills override */
+/* Date button in a table cell */
+.table-date {
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+/* Every row would repeat it. */
+.table-date svg {
+  display: none;
+}
+
+.table-date:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* Dropdown option colors — placed after .select / .board-select so fills override */
 .dropdown-gray {
   background-color: var(--dropdown-gray-bg);
   color: var(--dropdown-gray-text);
@@ -1331,8 +1260,8 @@ a:focus-visible {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Nav dropdown panel (shared desktop dropdown) */
-.nav-dropdown-panel {
+/* Menus, dropdown lists and popovers (app/components/ui) */
+.ui-pop {
   animation: menuSlideDown 150ms ease;
 }
 
@@ -2018,11 +1947,14 @@ a:focus-visible {
     padding: 9px 8px;
   }
 
+  /* Lets the title, sort and view switch share a line at 360px */
+  .board-page .view-toggle-btn {
+    padding-inline: 10px;
+  }
+
   /* Sort popover: full-width bottom sheet style on mobile */
   .sort-popover {
-    left: 8px !important;
-    right: 8px !important;
-    width: auto !important;
+    width: calc(100vw - 16px);
     min-width: 0;
   }
 
@@ -2319,346 +2251,6 @@ a:focus-visible {
   color: var(--muted-3);
 }
 
-/* ── Kanban Board ── */
-
-.kanban-board {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-  min-height: 420px;
-}
-
-.kanban-column {
-  flex: 0 0 240px;
-  min-width: 240px;
-  display: flex;
-  flex-direction: column;
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  max-height: calc(100vh - 240px);
-  transition: border-color 0.15s;
-}
-
-.kanban-column.drag-over {
-  border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.65);
-}
-
-.kanban-column-header {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 600;
-  font-size: 0.8rem;
-}
-
-.kanban-column-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Shown on hover or keyboard focus; opacity keeps it reachable by Tab and avoids a layout jump. */
-.kanban-column-clear {
-  font-weight: 600;
-  font-size: 0.7rem;
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  opacity: 0;
-  transition:
-    opacity 0.15s,
-    background-color 0.15s;
-}
-
-.kanban-column:hover .kanban-column-clear,
-.kanban-column-clear:focus-visible {
-  opacity: 0.8;
-}
-
-.kanban-column .kanban-column-clear:hover {
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.07);
-}
-
-.kanban-column-clear:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
-}
-
-/* No hover on touch screens, so it's always visible, with a bigger tap target. */
-@media (hover: none) {
-  .kanban-column-clear {
-    opacity: 0.8;
-    padding: 8px 10px;
-    margin: -7px 0;
-  }
-}
-
-.kanban-column-count {
-  font-weight: 500;
-  font-size: 0.7rem;
-  opacity: 0.7;
-  background: rgba(0, 0, 0, 0.07);
-  padding: 1px 7px;
-  border-radius: 999px;
-}
-
-.kanban-column-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 60px;
-}
-
-.kanban-column-body:empty::after {
-  content: 'No jobs';
-  display: block;
-  text-align: center;
-  padding: 20px 0;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.kanban-card {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-solid);
-  border: 1px solid var(--border);
-  cursor: grab;
-  transition:
-    box-shadow 0.15s,
-    border-color 0.15s,
-    opacity 0.15s;
-}
-
-.kanban-card:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  border-color: rgba(0, 0, 0, 0.12);
-}
-
-.kanban-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.kanban-card.dragging {
-  opacity: 0.35;
-}
-
-.kanban-card-overlay {
-  transform: scale(1.03);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  cursor: grabbing;
-}
-
-.kanban-tag {
-  display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 500;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-  background-color: rgba(0, 0, 0, 0.05);
-  color: var(--muted);
-  line-height: 1.4;
-  border: none;
-}
-
-.kanban-tag.dropdown-gray {
-  background-color: var(--dropdown-gray-bg);
-  color: var(--dropdown-gray-text);
-}
-.kanban-tag.dropdown-brown {
-  background-color: var(--dropdown-brown-bg);
-  color: var(--dropdown-brown-text);
-}
-.kanban-tag.dropdown-red {
-  background-color: var(--dropdown-red-bg);
-  color: var(--dropdown-red-text);
-}
-.kanban-tag.dropdown-orange {
-  background-color: var(--dropdown-orange-bg);
-  color: var(--dropdown-orange-text);
-}
-.kanban-tag.dropdown-yellow {
-  background-color: var(--dropdown-yellow-bg);
-  color: var(--dropdown-yellow-text);
-}
-.kanban-tag.dropdown-green {
-  background-color: var(--dropdown-green-bg);
-  color: var(--dropdown-green-text);
-}
-.kanban-tag.dropdown-teal {
-  background-color: var(--dropdown-teal-bg);
-  color: var(--dropdown-teal-text);
-}
-.kanban-tag.dropdown-blue {
-  background-color: var(--dropdown-blue-bg);
-  color: var(--dropdown-blue-text);
-}
-.kanban-tag.dropdown-purple {
-  background-color: var(--dropdown-purple-bg);
-  color: var(--dropdown-purple-text);
-}
-.kanban-tag.dropdown-pink {
-  background-color: var(--dropdown-pink-bg);
-  color: var(--dropdown-pink-text);
-}
-
-/* ── Expand Panel (Airtable-style record drawer) ── */
-
-.expand-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.2);
-  z-index: 50;
-  animation: fadeIn 150ms ease;
-}
-
-.expand-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 480px;
-  max-width: 100vw;
-  background: var(--surface-solid);
-  border-left: 1px solid var(--border);
-  box-shadow: -8px 0 30px rgba(28, 25, 23, 0.1);
-  z-index: 51;
-  display: flex;
-  flex-direction: column;
-  animation: expandSlideIn 200ms ease;
-}
-
-@keyframes expandSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.expand-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.expand-panel-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-}
-
-.expand-fields {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--border);
-  margin-top: 12px;
-}
-
-.expand-field-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-}
-
-.expand-field-row:last-child {
-  border-bottom: none;
-}
-
-.expand-field-label {
-  width: 110px;
-  flex-shrink: 0;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--muted);
-  padding-top: 4px;
-}
-
-.expand-field-value {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.875rem;
-  color: var(--foreground);
-}
-
-.expand-delete-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  color: var(--muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition:
-    color 0.15s,
-    background 0.15s;
-}
-
-.expand-delete-btn:hover {
-  color: var(--danger, #dc2626);
-  background: var(--danger-soft, rgba(220, 38, 38, 0.08));
-}
-
-.expand-delete-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (max-width: 640px) {
-  .expand-panel {
-    width: 100vw;
-  }
-}
-
-/* Expand kanban board on larger screens (matches .table-wrapper breakout) */
-@media (min-width: 1200px) {
-  .kanban-board {
-    margin-left: calc(-1 * min(8vw, 180px));
-    margin-right: calc(-1 * min(8vw, 180px));
-  }
-}
-
-@media (min-width: 1600px) {
-  .kanban-board {
-    margin-left: calc(-1 * min(12vw, 300px));
-    margin-right: calc(-1 * min(12vw, 300px));
-  }
-}
-
-@media (max-width: 640px) {
-  .kanban-board {
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .kanban-column {
-    flex: 0 0 85vw;
-    min-width: 85vw;
-    scroll-snap-align: center;
-  }
-}
-
 /* Respect reduced-motion preferences: stop the infinite shimmer/pulse loops and long transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2668,5 +2260,508 @@ a:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ── Job board (/board) ─────────────────────────────────────────────────── */
+
+.board-page {
+  --ink: #35210f;
+  --ink-soft: #75604d;
+  --line: #eedfcf;
+  min-height: calc(100dvh - 4rem);
+  padding-bottom: 4rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+.board-page :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.board-width {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: 1.75rem;
+}
+
+/* The band runs up behind the site header, which floats on top of it. */
+.add-band {
+  margin-top: -4rem;
+  padding: 6.5rem 0 2.25rem;
+  background: #ffd7a3;
+}
+
+.add-form {
+  position: relative;
+}
+
+.add-input {
+  width: 100%;
+  height: 72px;
+  padding: 0 150px 0 26px;
+  border-radius: 20px;
+  background: #fff;
+  font-size: 1.375rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(154, 90, 20, 0.15);
+}
+
+.board-page .add-input:focus-visible {
+  border-radius: 20px;
+}
+
+.add-input::placeholder {
+  color: #80695a;
+  font-weight: 500;
+}
+
+.add-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+.add-hint {
+  margin: 0.75rem 0.25rem 0;
+  color: #5e4024;
+  overflow-wrap: anywhere;
+}
+
+.add-hint:empty {
+  margin: 0;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.job-company {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.job-facts {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.job-reading {
+  display: block;
+  width: 60%;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 7px;
+  background: #ffe3c0;
+  animation: job-reading 1s infinite alternate;
+}
+
+@keyframes job-reading {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.stage-track {
+  position: relative;
+}
+
+.stage-track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 10%;
+  left: 10%;
+  height: 2px;
+  background: var(--line);
+}
+
+.stage-step {
+  position: relative;
+  display: grid;
+  height: 44px;
+  place-items: center;
+  font-size: 0.90625rem;
+  font-weight: 700;
+}
+
+.stage-step span {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #d9c4ae;
+  border-radius: 20px;
+  background: #fff;
+  color: transparent;
+  white-space: nowrap;
+  transition:
+    width 220ms,
+    height 220ms,
+    background-color 200ms;
+}
+
+.stage-step-past span {
+  background: #d9c4ae;
+}
+
+.stage-step:hover:not(:disabled) span,
+.stage-step:focus-visible span,
+.stage-step[aria-pressed='true'] span {
+  width: 94px;
+  height: 32px;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.stage-step[aria-pressed='true'] span {
+  border-color: transparent;
+}
+
+:is(.board-page, .stage-options) .status-saved {
+  background: #ffe08a;
+}
+:is(.board-page, .stage-options) .status-applied {
+  background: #bcdcff;
+}
+:is(.board-page, .stage-options) .status-interview {
+  background: #dccfff;
+}
+:is(.board-page, .stage-options) .status-offer {
+  background: #b5ecc9;
+}
+:is(.board-page, .stage-options) .status-rejected {
+  background: #e9e2da;
+}
+
+.job-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  padding: 6px 0 26px;
+}
+
+.job-field {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.job-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* :where() so a dropdown option's own colour wins. */
+:where(.job-input) {
+  background-color: #fff;
+  color: var(--ink);
+}
+
+textarea.job-input {
+  max-height: 60vh;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.job-input:hover {
+  border-color: #d9b48c;
+}
+
+.job-input:disabled {
+  opacity: 0.5;
+}
+
+.job-input::placeholder {
+  color: #806c5b;
+}
+
+.job-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.job-actions :is(a, button) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.job-due-soon {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Cards, shared by the board and grid views */
+.job-tile {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.job-tile .job-company {
+  font-size: 1rem;
+}
+
+.job-tile .job-facts {
+  font-size: 0.875rem;
+}
+
+.job-tile:hover,
+.job-tile:has([aria-expanded='true']),
+.job-tile[aria-expanded='true'] {
+  border-color: #d9b48c;
+}
+
+.job-tile-lifted {
+  cursor: grabbing;
+  box-shadow: 0 14px 30px rgba(154, 90, 20, 0.22);
+}
+
+.job-tag {
+  max-width: 100%;
+  padding: 1px 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.job-tag) {
+  background-color: #f6eee5;
+  color: var(--ink-soft);
+}
+
+.job-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+
+.job-grid .job-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+/* Flex so the text starts at the top when a neighbouring card is taller. */
+.job-tile-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  text-align: left;
+}
+
+.job-stage-select {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.board-page :is(.job-stage-select, .job-column-title) {
+  color: var(--ink);
+}
+
+.job-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(168px, 1fr));
+  gap: 0.625rem;
+  margin-inline: -4px;
+  padding: 0 4px 0.5rem;
+  overflow-x: auto;
+}
+
+.job-column {
+  min-height: 16rem;
+  padding: 0.5rem;
+  border-radius: 18px;
+  background: #fdf7f0;
+}
+
+.job-column-over {
+  background: #ffecd2;
+}
+
+.job-column-title {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.job-column-title span {
+  font-weight: 500;
+}
+
+/* Shown on hover or keyboard focus; opacity keeps it reachable by Tab and avoids a layout jump. */
+.job-column-clear {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 150ms;
+}
+
+.job-column:hover .job-column-clear,
+.job-column-clear:focus-visible {
+  opacity: 1;
+}
+
+.job-column-clear:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* No hover on touch screens, so it's always visible, with a bigger tap target. */
+@media (hover: none) {
+  .job-column-clear {
+    margin-block: -7px;
+    padding: 9px 10px;
+    opacity: 1;
+  }
+}
+
+.job-column .job-tile {
+  cursor: grab;
+  touch-action: manipulation;
+}
+
+.job-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 60;
+  width: min(460px, 100vw);
+  padding: 1rem 1.5rem 5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  box-shadow: -12px 0 40px rgba(154, 90, 20, 0.2);
+}
+
+.job-drawer:focus {
+  outline: none;
+}
+
+.job-drawer .job-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.job-drawer .stage-track {
+  margin-block: 0.5rem 1rem;
+}
+
+.job-drawer-close {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Five full-size pills don't fit the drawer. */
+.job-drawer .stage-step {
+  font-size: 0.8125rem;
+}
+
+.board-page .job-drawer .stage-step:hover:not(:disabled) span,
+.board-page .job-drawer .stage-step:focus-visible span,
+.board-page .job-drawer .stage-step[aria-pressed='true'] span {
+  width: min(74px, 100%);
+}
+
+@media (max-width: 900px) {
+  .board-width {
+    padding-inline: 1.125rem;
+  }
+  .add-band {
+    padding: 5.5rem 0 1.5rem;
+  }
+  .add-input {
+    height: 62px;
+    padding: 0 104px 0 18px;
+    border-radius: 16px;
+    font-size: 1.125rem;
+  }
+  .add-button {
+    top: 9px;
+    right: 9px;
+    height: 44px;
+    padding: 0 16px;
+  }
+  .job-columns {
+    grid-template-columns: repeat(5, minmax(230px, 1fr));
+  }
+  .stage-track {
+    padding-bottom: 12px;
+  }
+  .stage-track::before {
+    top: 22px;
+  }
+  .stage-step {
+    font-size: 0.8125rem;
+  }
+  .stage-step:hover:not(:disabled) span,
+  .stage-step:focus-visible span,
+  .stage-step[aria-pressed='true'] span {
+    width: min(70px, 100%);
+  }
+  .job-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-step span {
+    transition: none;
+  }
+  .job-reading {
+    animation: none;
   }
 }

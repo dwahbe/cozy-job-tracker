@@ -41,7 +41,8 @@ export function ToastHost() {
     const timers = new Set<number>();
     const onToast = (event: Event) => {
       const detail = (event as CustomEvent<ToastDetail>).detail;
-      setToasts((prev) => [...prev.slice(-2), detail]);
+      // Only the latest action stays on offer: undoing an older one could step on newer changes.
+      setToasts((prev) => [...prev.filter((t) => !(detail.action && t.action)).slice(-2), detail]);
       const timer = window.setTimeout(
         () => {
           timers.delete(timer);
@@ -79,7 +80,7 @@ export function ToastHost() {
                 setToasts((prev) => prev.filter((t) => t.id !== toast.id));
                 toast.action?.onClick();
               }}
-              className="shrink-0 font-semibold text-accent underline-offset-2 hover:underline"
+              className="-my-1.5 min-h-9 shrink-0 rounded px-2 font-bold text-accent underline underline-offset-4"
             >
               {toast.action.label}
             </button>

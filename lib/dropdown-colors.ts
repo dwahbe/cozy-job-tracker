@@ -1,3 +1,5 @@
+import type { Column } from '@/lib/markdown';
+
 /**
  * Preset color palette for custom dropdown options.
  * Each key maps to a `.dropdown-{key}` CSS class defined in globals.css.
@@ -53,4 +55,18 @@ export const DROPDOWN_COLOR_SWATCHES: Record<DropdownColor, string> = {
 export function dropdownColorClass(color?: string): string {
   if (!color) return '';
   return `dropdown-${color}`;
+}
+
+/** A custom dropdown column's choices, with a blank one first to clear it. */
+export function dropdownOptions(
+  column: Column
+): { value: string; label: string; color?: string }[] {
+  return [
+    { value: '', label: '—' },
+    ...(column.options ?? []).map((option) => ({
+      value: option,
+      label: option,
+      color: dropdownColorClass(column.optionColors?.[option]),
+    })),
+  ];
 }

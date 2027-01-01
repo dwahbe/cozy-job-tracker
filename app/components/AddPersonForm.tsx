@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { autoMapColumns, inferColumnType } from '@/lib/network';
 import type { MappableField, InferredColumnType } from '@/lib/network';
 import { isReservedColumnName } from '@/lib/custom-column-utils';
+import { OptionSelect } from './OptionSelect';
 
 interface ManualPerson {
   name: string;
@@ -26,7 +27,7 @@ const FIELD_OPTIONS: { value: MappableField | 'custom'; label: string }[] = [
   { value: 'role', label: 'Role' },
   { value: 'linkedinUrl', label: 'LinkedIn URL' },
   { value: 'status', label: 'Status' },
-  { value: 'custom', label: 'Custom column' },
+  { value: 'custom', label: 'Custom field' },
   { value: 'skip', label: 'Skip' },
 ];
 
@@ -217,7 +218,7 @@ export function AddPersonForm() {
       .filter((h): h is string => h !== null);
     if (reserved.length > 0) {
       setError(
-        `"${reserved[0]}" is a built-in column name — map it to the matching field or skip it.`
+        `"${reserved[0]}" is a built-in field name — map it to the matching field or skip it.`
       );
       return;
     }
@@ -469,20 +470,13 @@ export function AddPersonForm() {
                         <tr key={i} className="border-b border-border last:border-b-0">
                           <td className="px-3 py-2 font-medium">{header}</td>
                           <td className="px-3 py-2">
-                            <select
+                            <OptionSelect
+                              label={`Map "${header}" to`}
                               value={mapping[i]}
-                              onChange={(e) =>
-                                updateMapping(i, e.target.value as MappableField | 'custom')
-                              }
-                              aria-label={`Map "${header}" to`}
-                              className="input text-sm py-1 w-full max-w-[160px] cursor-pointer"
-                            >
-                              {FIELD_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
+                              options={FIELD_OPTIONS}
+                              onChange={(field) => updateMapping(i, field)}
+                              className="input text-sm py-1 w-full max-w-[160px]"
+                            />
                           </td>
                           <td className="px-3 py-2 muted truncate max-w-[200px]">
                             {samples.length > 0 ? samples.join(', ') : 'No data'}
@@ -497,7 +491,7 @@ export function AddPersonForm() {
               <div className="mt-3 rounded-lg border border-border bg-foreground/1.5 p-3 min-h-[110px]">
                 {customColumnsToConfigure.length === 0 ? (
                   <p className="text-sm muted">
-                    Choose <span className="font-medium">Custom column</span> for a sheet column to
+                    Choose <span className="font-medium">Custom field</span> for a sheet column to
                     configure its type.
                   </p>
                 ) : (
@@ -511,7 +505,7 @@ export function AddPersonForm() {
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <p className="text-sm">
-                              Editing custom column: <span className="font-medium">{header}</span>
+                              Editing custom field: <span className="font-medium">{header}</span>
                             </p>
                             <div className="flex flex-wrap gap-1">
                               {CUSTOM_TYPE_OPTIONS.map((t) => (
@@ -611,9 +605,9 @@ export function AddPersonForm() {
               {(importResult.dropped ?? 0) > 0 && (
                 <p className="muted text-sm mt-1">
                   {importResult.dropped === 1
-                    ? '1 value didn’t fit its column'
-                    : `${importResult.dropped} values didn’t fit their column`}{' '}
-                  (date columns only hold dates, dropdowns only so many options) and{' '}
+                    ? '1 value didn’t fit its field'
+                    : `${importResult.dropped} values didn’t fit their field`}{' '}
+                  (date fields only hold dates, dropdowns only so many options) and{' '}
                   {importResult.dropped === 1 ? 'was' : 'were'} left blank.
                 </p>
               )}

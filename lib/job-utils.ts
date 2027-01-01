@@ -7,6 +7,17 @@ export function boardColumn(status: string): string {
   return STATUS_OPTIONS.includes(status) ? status : 'Saved';
 }
 
+// What gets stored when a posting didn't say. The UI shows these as blanks.
+export const UNKNOWN_TITLE = 'Unknown Position';
+export const UNKNOWN_COMPANY = 'Unknown Company';
+export const NOT_LISTED = 'Not listed';
+
+// What a job's `verified` says. Once its page has been read: "Yes" if the page backed up the title
+// and company, otherwise "No". Until then, one of these.
+export const PAGE_WAITING = 'Waiting'; // saved by link, page not tried yet
+export const PAGE_UNREAD = 'Unread'; // tried, but there was nothing to get
+export const MANUAL = 'Manual'; // typed in by hand
+
 /**
  * The scheme of a link ("https", "mailto", …), or null for a bare one ("example.com/jobs/1").
  * A leading host:port ("careers.acme.com:8443/jobs/1") is a bare link, not a scheme: schemes
@@ -23,6 +34,15 @@ export function linkScheme(link: string): string | null {
 export function toHref(link: string): string {
   const trimmed = link.trim();
   return linkScheme(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/** "https://www.acme.com/jobs/1" → "acme.com" — stands in for the company until the page is read. */
+export function linkHost(link: string): string {
+  try {
+    return new URL(toHref(link)).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
 }
 
 export function formatDateDisplay(dateStr: string): string {

@@ -10,6 +10,14 @@ import type { Outcome } from '@/lib/outcome';
 
 export const VALID_COLUMN_TYPES: Column['type'][] = ['text', 'checkbox', 'dropdown', 'date'];
 
+/** The column types as the column editors list them. */
+export const COLUMN_TYPE_OPTIONS: { value: Column['type']; label: string }[] = [
+  { value: 'text', label: 'Text' },
+  { value: 'checkbox', label: 'Checkbox (Yes/No)' },
+  { value: 'dropdown', label: 'Dropdown' },
+  { value: 'date', label: 'Date' },
+];
+
 export type ColumnKind = 'board' | 'network';
 
 // Names that collide with built-in fields, matched case-insensitively. The network's prebuilt
@@ -74,7 +82,7 @@ export function getColumnValidationError(column: unknown, kind?: ColumnKind): st
     return `Column name must be ${COLUMN_NAME_MAX} characters or fewer`;
   }
   if (kind && isReservedColumnName(name, kind)) {
-    return `"${name.trim()}" is a built-in column name — pick another`;
+    return `"${name.trim()}" is a built-in field name — pick another`;
   }
   if (!VALID_COLUMN_TYPES.includes(type)) {
     return `Column type must be one of: ${VALID_COLUMN_TYPES.join(', ')}`;
@@ -215,10 +223,10 @@ export function addCustomColumn(
   const column = sanitizeColumn(input as Column);
 
   if (doc.columns.length >= MAX_COLUMNS) {
-    return fail(400, `You can have up to ${MAX_COLUMNS} custom columns`);
+    return fail(400, `You can have up to ${MAX_COLUMNS} custom fields`);
   }
   if (findColumnIndex(doc.columns, column.name) !== -1) {
-    return fail(409, 'A column with this name already exists');
+    return fail(409, 'A field with this name already exists');
   }
 
   doc.columns.push(column);
@@ -238,7 +246,7 @@ export function updateCustomColumn(
   kind: ColumnKind
 ): Outcome<Column> {
   const index = findColumnIndex(doc.columns, oldName);
-  if (index === -1) return fail(404, 'Column not found');
+  if (index === -1) return fail(404, 'Field not found');
 
   const error = getColumnValidationError(input);
   if (error) return fail(400, error);
@@ -249,13 +257,13 @@ export function updateCustomColumn(
   // Reserved names are only checked on rename, so an older column that already carries one can
   // still have its type or options edited.
   if (renamed && isReservedColumnName(column.name, kind)) {
-    return fail(400, `"${column.name}" is a built-in column name — pick another`);
+    return fail(400, `"${column.name}" is a built-in field name — pick another`);
   }
   if (
     renamed &&
     doc.columns.some((c, i) => i !== index && c.name.toLowerCase() === column.name.toLowerCase())
   ) {
-    return fail(409, 'A column with this name already exists');
+    return fail(409, 'A field with this name already exists');
   }
 
   doc.columns[index] = column;
@@ -273,7 +281,7 @@ export function removeCustomColumn(
   name: string
 ): Outcome<Column> {
   const index = findColumnIndex(doc.columns, name);
-  if (index === -1) return fail(404, 'Column not found');
+  if (index === -1) return fail(404, 'Field not found');
 
   const [removed] = doc.columns.splice(index, 1);
   doc.columnOrder = removeColumnFromOrder(doc.columnOrder, removed.name);
@@ -284,14 +292,14 @@ export function removeCustomColumn(
 /** Reorder the custom columns; `order` must list every existing custom column exactly once. */
 export function reorderCustomColumns(doc: ColumnDoc, order: unknown): Outcome<Column[]> {
   if (!Array.isArray(order) || order.some((name) => typeof name !== 'string')) {
-    return fail(400, 'columnOrder must be an array of column names');
+    return fail(400, 'columnOrder must be an array of field names');
   }
   const byName = new Map(doc.columns.map((c) => [c.name, c]));
   if (order.length !== byName.size || new Set(order).size !== order.length) {
-    return fail(400, 'columnOrder must list every custom column once');
+    return fail(400, 'columnOrder must list every custom field once');
   }
   for (const name of order) {
-    if (!byName.has(name)) return fail(400, `Column "${name}" not found`);
+    if (!byName.has(name)) return fail(400, `Field "${name}" not found`);
   }
   doc.columns = order.map((name) => byName.get(name)!);
 

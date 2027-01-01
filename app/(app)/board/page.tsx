@@ -2,9 +2,7 @@ import { verifySession } from '@/lib/dal';
 import { getBoardOrDefault, getColumnOrder, pruneTrash } from '@/lib/kv';
 import { withBoard } from '@/lib/api-auth';
 import { ok, unchanged } from '@/lib/outcome';
-import { JobForm } from '@/app/components/JobForm';
-import { JobsView } from '@/app/components/JobsView';
-import { ColumnManager } from '@/app/components/ColumnManager';
+import { JobBoard } from '@/app/components/JobBoard';
 import { TrashButton } from '@/app/components/TrashButton';
 import { RefreshOnFocus } from '@/app/components/RefreshOnFocus';
 
@@ -23,29 +21,16 @@ export default async function BoardPage() {
   }
 
   return (
-    <main className="page">
+    <main className="board-page">
       <RefreshOnFocus />
-      <div className="container-app max-w-5xl">
-        {/* Header */}
-        <header className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{board.title}</h1>
-        </header>
-
-        {/* Add Job Form */}
-        <JobForm columns={board.columns} />
-
-        {/* Column Manager */}
-        <ColumnManager columns={board.columns} />
-
-        {/* Jobs List */}
-        <JobsView
-          jobs={board.jobs}
-          columns={board.columns}
-          columnOrder={getColumnOrder(board)}
-          initialSortPreference={board.sortPreference}
-        />
-
-        {/* Trash link */}
+      <JobBoard
+        title={board.title}
+        jobs={board.jobs}
+        columns={board.columns}
+        columnOrder={getColumnOrder(board)}
+        initialSorts={board.sortPreference ?? []}
+      />
+      <div className="board-width">
         <TrashButton count={board.trash?.length ?? 0} />
       </div>
     </main>

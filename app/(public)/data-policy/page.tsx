@@ -57,8 +57,8 @@ export default function DataPolicyPage() {
                 you&apos;re signed in as. Never displayed publicly.
               </li>
               <li>
-                <strong>Job board data</strong> — the jobs, columns, notes, and due dates you add.
-                Deleted jobs sit in your trash for 30 days, then they&apos;re gone for good.
+                <strong>Job board data</strong> — the jobs, custom fields, notes, and due dates you
+                add. Deleted jobs sit in your trash for 30 days, then they&apos;re gone for good.
               </li>
               <li>
                 <strong>Network data</strong> — the people you choose to track (names, companies,

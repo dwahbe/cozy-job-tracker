@@ -1,149 +1,94 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { Suspense, lazy, useState } from 'react';
+import { CalendarIcon } from 'lucide-react';
 import { formatDateDisplay } from '@/lib/job-utils';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+
+// The calendar is only fetched when someone reaches for a date.
+const loadCalendar = () => import('./DayCalendar');
+const preloadCalendar = () => {
+  loadCalendar().catch(() => {});
+};
+// If it can't be fetched (offline, or a new version is out), say so here: letting the error out
+// would take the whole page down.
+const DayCalendar = lazy(() => loadCalendar().catch(() => ({ default: CalendarMissing })));
+
+function CalendarMissing() {
+  return (
+    <p role="alert" className="w-[276px] p-4 text-sm">
+      I couldn&apos;t load the calendar — reload the page and try again.
+    </p>
+  );
+}
 
 interface DueDatePickerProps {
   value: string;
   onChange: (value: string) => void;
-  disabled?: boolean;
+  label: string;
   placeholder?: string;
-  buttonClassName?: string;
-  /** Offer "Rolling basis" (no fixed date) next to the calendar. */
+  className?: string;
+  /** Offer "Rolling basis" (no fixed date) under the calendar. */
   allowRolling?: boolean;
 }
 
+/** Picks a day, stored as YYYY-MM-DD (or "rolling", or empty). */
 export function DueDatePicker({
   value,
   onChange,
-  disabled,
-  placeholder = '\u2014',
-  buttonClassName = 'hover:underline underline-offset-2 text-left whitespace-nowrap',
+  label,
+  placeholder = '—',
+  className = '',
   allowRolling = true,
 }: DueDatePickerProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const dateInputRef = useRef<HTMLInputElement>(null);
-  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const [open, setOpen] = useState(false);
+  const text = value ? formatDateDisplay(value) : placeholder;
 
-  useEffect(() => {
-    if (isOpen && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        position: 'fixed',
-        top: rect.bottom + 4,
-        left: rect.left,
-        zIndex: 9999,
-      });
-      // Move focus into the popover so Escape/Tab act on it rather than on whatever is behind.
-      dateInputRef.current?.focus({ preventScroll: true });
-    }
-  }, [isOpen]);
-
-  // Escape closes just this popover (parents check data-popover / defaultPrevented first).
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape' && isOpen) {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsOpen(false);
-      buttonRef.current?.focus();
-    }
+  const choose = (next: string) => {
+    setOpen(false);
+    if (next !== value) onChange(next);
   };
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        buttonRef.current &&
-        !buttonRef.current.contains(e.target as Node) &&
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-    // The popover is position: fixed, so it would float away from its cell when the page or
-    // the table scrolls — close it instead, like the other table popovers.
-    const handleScroll = () => setIsOpen(false);
-    document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('scroll', handleScroll, { capture: true });
-    };
-  }, [isOpen]);
-
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
-    setIsOpen(false);
-  };
-
-  const handleRollingClick = () => {
-    onChange('rolling');
-    setIsOpen(false);
-  };
-
-  const handleClear = () => {
-    onChange('');
-    setIsOpen(false);
-  };
-
-  const displayText = value ? formatDateDisplay(value) : placeholder;
 
   return (
-    <div className="relative" data-popover={isOpen ? 'date' : undefined} onKeyDown={handleKeyDown}>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        disabled={disabled}
-        className={buttonClassName}
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        onPointerEnter={preloadCalendar}
+        onFocus={preloadCalendar}
+        aria-label={`${label}: ${value ? text : 'not set'}`}
+        className={`flex! cursor-pointer items-center justify-between gap-1.5 text-left ${className}`}
       >
-        {displayText}
-      </button>
-      {isOpen && (
-        <div
-          ref={dropdownRef}
-          style={dropdownStyle}
-          role="dialog"
-          aria-label="Pick a date"
-          className="bg-surface-solid border border-border rounded-lg shadow-lg p-3 min-w-[200px]"
-        >
-          <div className="space-y-2">
-            <input
-              ref={dateInputRef}
-              type="date"
-              value={value === 'rolling' ? '' : value}
-              onChange={handleDateChange}
-              aria-label="Date"
-              className="input w-full text-sm"
-            />
+        <span className="truncate">{text}</span>
+        <CalendarIcon className="size-4 shrink-0 opacity-60" />
+      </PopoverTrigger>
+      <PopoverContent aria-label={label}>
+        {/* The placeholder is the calendar's size, so the popover doesn't move once it loads. */}
+        <Suspense fallback={<div className="h-80 w-[276px]" />}>
+          <DayCalendar value={value} onPick={choose} />
+        </Suspense>
+        {(allowRolling || value) && (
+          <div className="flex justify-between gap-2 border-t border-border p-2 text-sm font-medium">
             {allowRolling && (
               <button
                 type="button"
-                onClick={handleRollingClick}
-                className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
-                  value === 'rolling' ? 'bg-accent-soft text-accent' : 'hover:bg-black/5'
-                }`}
+                aria-pressed={value === 'rolling'}
+                onClick={() => choose('rolling')}
+                className="min-h-9 cursor-pointer rounded-lg px-2.5 hover:bg-accent-soft aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
-                🔄 Rolling basis
+                Rolling basis
               </button>
             )}
             {value && (
               <button
                 type="button"
-                onClick={handleClear}
-                className="w-full text-left px-3 py-2 rounded-md text-sm muted hover:bg-black/5 transition-colors"
+                onClick={() => choose('')}
+                className="ml-auto min-h-9 cursor-pointer rounded-lg px-2.5 text-muted-2 hover:bg-accent-soft"
               >
-                ✕ Clear
+                Clear
               </button>
             )}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

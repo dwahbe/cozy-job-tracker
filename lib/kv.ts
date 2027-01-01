@@ -2,6 +2,7 @@ import { redis } from '@/lib/redis';
 import type { Column } from './markdown';
 import type { ValidatedJob } from './validateExtraction';
 import { getOrderedColumnIds } from '@/lib/custom-column-utils';
+import { NOT_LISTED, UNKNOWN_COMPANY, UNKNOWN_TITLE } from '@/lib/job-utils';
 
 /**
  * Board data structure for KV storage (one JSON blob per user at `board:{userId}`)
@@ -17,7 +18,7 @@ export interface Job {
   status: string;
   dueDate: string;
   parsedOn: string;
-  verified: string;
+  verified: string; // "Yes" / "No", or why its page hasn't been read (see lib/job-utils.ts)
   customFields: Record<string, string>;
 }
 
@@ -79,11 +80,11 @@ export function createJobFromValidation(validatedJob: ValidatedJob, columns: Col
 
   return {
     id: generateJobId(),
-    title: validatedJob.title || 'Unknown Position',
-    company: validatedJob.company || 'Unknown Company',
+    title: validatedJob.title || UNKNOWN_TITLE,
+    company: validatedJob.company || UNKNOWN_COMPANY,
     link: validatedJob.finalUrl,
-    location: validatedJob.location || 'Not listed',
-    employmentType: validatedJob.employment_type || 'Not listed',
+    location: validatedJob.location || NOT_LISTED,
+    employmentType: validatedJob.employment_type || NOT_LISTED,
     notes: validatedJob.notes || '',
     status: 'Saved',
     dueDate: validatedJob.due_date || '',
